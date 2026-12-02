@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Análise de Avaliações — Grupo Corretores Parceiros Bauru</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .tab-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+    }
+    .tab-btn:not(.active) {
+      background-color: #ffffff;
+      color: #475569;
+    }
+    .tab-btn:not(.active):hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white border-b border-slate-700/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold tracking-wide uppercase mb-2">
+            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+            Raio-X de Demanda por Avaliações Caixa
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Corretores Parceiros Bauru — Pedidos de Avaliação
+          </h1>
+          <p class="text-slate-300 text-sm mt-1">
+            Análise completa de <span id="hdrTotalMsgs" class="font-semibold text-white">30.139</span> mensagens (<span id="hdrDateRange" class="font-semibold text-white">10/08/2025 a 01/12/2026</span>) • <span id="hdrMembers" class="font-semibold text-white">187</span> participantes no grupo
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btnExportCsv" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Exportar CSV
+          </button>
+          <button id="btnResetFilters" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-sm font-semibold transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            Limpar Filtros
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Filter Bar -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div>
+          <label for="searchInput" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Buscar</label>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="searchInput" type="text" placeholder="Nome, telefone, condomínio..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition" />
+          </div>
+        </div>
+        <div>
+          <label for="typeFilter" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Tipo de Pedido</label>
+          <select id="typeFilter" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition">
+            <option value="all">Todos os tipos</option>
+            <option value="Pedido de Laudo / Matrícula">Pedido de Laudo / Matrícula</option>
+            <option value="Consulta de Valor">Consulta de Valor / Margem</option>
+          </select>
+        </div>
+        <div>
+          <label for="statusFilter" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Status de Resposta</label>
+          <select id="statusFilter" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition">
+            <option value="all">Todos os status</option>
+            <option value="doc">Oferta "Eu tenho" (Laudo/Matrícula)</option>
+            <option value="answered">Com qualquer resposta no grupo</option>
+            <option value="unanswered">Sem resposta pública no grupo</option>
+          </select>
+        </div>
+        <div>
+          <label for="categoryFilter" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Categoria</label>
+          <select id="categoryFilter" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition">
+            <option value="all">Todas as categorias</option>
+            <option value="Apartamento / Condomínio">Apartamento / Condomínio</option>
+            <option value="Casa / Bairro">Casa / Bairro</option>
+            <option value="Terreno / Lote">Terreno / Lote</option>
+          </select>
+        </div>
+        <div>
+          <label for="propertyFilter" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Condomínio / Bairro</label>
+          <select id="propertyFilter" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition">
+            <option value="all">Todos os condomínios/bairros</option>
+          </select>
+        </div>
+      </div>
+      <div id="activeFilterNotice" class="hidden mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-indigo-700 bg-indigo-50/70 px-3 py-2 rounded-lg">
+        <span id="activeFilterText" class="font-medium"></span>
+        <button id="btnClearInline" type="button" class="font-semibold underline hover:text-indigo-900 cursor-pointer">Limpar</button>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total de Pedidos</span>
+          <span class="p-2 rounded-xl bg-indigo-50 text-indigo-600"><i data-lucide="message-square-text" class="w-4 h-4"></i></span>
+        </div>
+        <div id="kpiTotal" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
+        <div id="kpiTotalSub" class="text-xs text-slate-500 mt-1">0 laudos • 0 consultas</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Respondidos</span>
+          <span class="p-2 rounded-xl bg-emerald-50 text-emerald-600"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
+        </div>
+        <div id="kpiAnswered" class="text-3xl font-extrabold text-emerald-600 mt-2">0</div>
+        <div id="kpiAnsweredSub" class="text-xs text-slate-500 mt-1">0% taxa de resposta</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Sem Resposta</span>
+          <span class="p-2 rounded-xl bg-rose-50 text-rose-600"><i data-lucide="alert-circle" class="w-4 h-4"></i></span>
+        </div>
+        <div id="kpiUnanswered" class="text-3xl font-extrabold text-rose-600 mt-2">0</div>
+        <div id="kpiUnansweredSub" class="text-xs text-slate-500 mt-1">0% sem retorno no grupo</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Com "Eu Tenho"</span>
+          <span class="p-2 rounded-xl bg-amber-50 text-amber-600"><i data-lucide="file-check-2" class="w-4 h-4"></i></span>
+        </div>
+        <div id="kpiDocOffers" class="text-3xl font-extrabold text-amber-600 mt-2">0</div>
+        <div id="kpiDocOffersSub" class="text-xs text-slate-500 mt-1">0% com oferta de laudo</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 col-span-2 md:col-span-1">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pessoas & Locais</span>
+          <span class="p-2 rounded-xl bg-sky-50 text-sky-600"><i data-lucide="users" class="w-4 h-4"></i></span>
+        </div>
+        <div id="kpiPeople" class="text-2xl font-extrabold text-slate-900 mt-2">0 / 0</div>
+        <div id="kpiPeopleSub" class="text-xs text-slate-500 mt-1">Solicitantes / Respondentes • 0 locais</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap gap-2 bg-slate-200/70 p-1.5 rounded-2xl w-fit" aria-label="Abas do painel">
+      <button type="button" data-tab="charts" class="tab-btn active inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer">
+        <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+        Gráficos & Visão Geral
+      </button>
+      <button type="button" data-tab="properties" class="tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer">
+        <i data-lucide="building-2" class="w-4 h-4"></i>
+        Condomínios & Bairros
+      </button>
+      <button type="button" data-tab="people" class="tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer">
+        <i data-lucide="users" class="w-4 h-4"></i>
+        Solicitantes & Respondentes
+      </button>
+      <button type="button" data-tab="history" class="tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer">
+        <i data-lucide="list" class="w-4 h-4"></i>
+        Histórico Completo
+      </button>
+    </nav>
+
+    <!-- TAB 1: CHARTS -->
+    <section id="tab-charts" class="space-y-6">
+      <!-- Row 1: Monthly Timeline + Outcome Donut -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
+          <div class="flex items-start justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Evolução Mensal das Solicitações</h2>
+              <p class="text-xs text-slate-500">Quantas vezes corretores pediram avaliações mês a mês (Respondidos vs. Sem resposta)</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartMonthly"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-slate-900">Desfecho dos Pedidos</h2>
+            <p class="text-xs text-slate-500">Proporção de pedidos com oferta de laudo, dica de valor ou sem resposta</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartOutcome"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Top Condominiums -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Top 15 Condomínios / Bairros Mais Solicitados</h2>
+            <p class="text-xs text-slate-500">Pedidos respondidos vs. sem resposta por empreendimento/bairro (passe o mouse para ver o total de respostas individuais)</p>
+          </div>
+          <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg self-start sm:self-auto">Clique na aba "Condomínios & Bairros" para ver todos os 63</span>
+        </div>
+        <div class="relative h-96">
+          <canvas id="chartProperties"></canvas>
+        </div>
+      </div>
+
+      <!-- Row 3: Top Requesters vs Top Responders -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-slate-900">Top 10 Corretores que Mais Solicitaram</h2>
+            <p class="text-xs text-slate-500">Quem mais pediu laudos, matrículas ou referências de avaliação no grupo</p>
+          </div>
+          <div class="relative h-80">
+            <canvas id="chartRequesters"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-slate-900">Top 10 Corretores que Mais Responderam</h2>
+            <p class="text-xs text-slate-500">Diferenciando ofertas explícitas ("eu tenho laudo/avaliação") de referências de valor</p>
+          </div>
+          <div class="relative h-80">
+            <canvas id="chartResponders"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PROPERTIES TABLE -->
+    <section id="tab-properties" class="hidden">
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Todos os Condomínios e Bairros Solicitados</h2>
+            <p class="text-xs text-slate-500">Clique em qualquer linha para filtrar o histórico daquele condomínio/bairro</p>
+          </div>
+          <span id="propCountBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700 w-fit">0 locais</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">Condomínio / Bairro</th>
+                <th class="py-3 px-4 font-semibold">Categoria</th>
+                <th class="py-3 px-4 font-semibold text-center">Pedidos</th>
+                <th class="py-3 px-4 font-semibold text-center">Respondidos</th>
+                <th class="py-3 px-4 font-semibold text-center">Sem Resposta</th>
+                <th class="py-3 px-4 font-semibold text-center">Total de Respostas</th>
+                <th class="py-3 px-4 font-semibold text-right">Taxa de Resposta</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyProperties" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PEOPLE (REQUESTERS & RESPONDERS) -->
+    <section id="tab-people" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- All Requesters -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Todos os Solicitantes</h2>
+              <p class="text-xs text-slate-500">Todo mundo que pediu avaliação/laudo no grupo</p>
+            </div>
+            <span id="reqCountBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">0 pessoas</span>
+          </div>
+          <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-slate-50 z-10">
+                <tr class="text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-4 font-semibold">Corretor / Contato</th>
+                  <th class="py-3 px-3 font-semibold text-center">Pedidos</th>
+                  <th class="py-3 px-3 font-semibold text-center">Resp.</th>
+                  <th class="py-3 px-4 font-semibold">Condomínios / Bairros</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRequesters" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- All Responders -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Todos os Respondentes</h2>
+              <p class="text-xs text-slate-500">Quem disse ter avaliação ("eu tenho") ou passou referência</p>
+            </div>
+            <span id="respCountBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">0 pessoas</span>
+          </div>
+          <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-slate-50 z-10">
+                <tr class="text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-4 font-semibold">Corretor / Contato</th>
+                  <th class="py-3 px-3 font-semibold text-center">Respostas</th>
+                  <th class="py-3 px-3 font-semibold text-center">"Eu tenho"</th>
+                  <th class="py-3 px-4 font-semibold">Locais Ajudados</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyResponders" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: FULL HISTORY -->
+    <section id="tab-history" class="hidden">
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Histórico Completo de Solicitações</h2>
+            <p class="text-xs text-slate-500">Todas as mensagens reais de pedido de avaliação/laudo e as respostas registradas no grupo</p>
+          </div>
+          <span id="histCountBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700 w-fit">0 registros</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold whitespace-nowrap">Data</th>
+                <th class="py-3 px-4 font-semibold">Solicitante</th>
+                <th class="py-3 px-4 font-semibold">Condomínio / Bairro</th>
+                <th class="py-3 px-4 font-semibold">Pedido & Mensagem</th>
+                <th class="py-3 px-4 font-semibold">Status & Quem Respondeu</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyHistory" class="divide-y divide-slate-100 text-sm align-top"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Methodology Note -->
+    <footer class="bg-slate-100/80 border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 leading-relaxed">
+      <strong class="text-slate-800">Nota metodológica:</strong> Foram auditadas todas as 30.139 mensagens do grupo <em>Corretores Parceiros Bauru</em> (10/08/2025 a 01/12/2026), separando pedidos reais de laudos/matrículas/referências de avaliação de engenheiro (92 registros) de anúncios de venda ou pedidos genéricos de imóveis para clientes. Respostas enviadas exclusivamente no privado (PV) sem registro no grupo aparecem como "Sem resposta pública" — o que reforça a falta de um histórico centralizado e pesquisável de avaliações.
+    </footer>
+
+  </main>
+
+  <script>
+    const RAW_DATA = {"meta": {"groupName": "Corretores Parceiros Bauru", "dateRange": "10/08/2025 a 01/12/2026", "totalMessages": 30139, "uniqueMembers": 187, "totalRequests": 92, "directLaudoRequests": 51, "valueConsultationRequests": 41, "answeredRequests": 38, "unansweredRequests": 54, "docOfferRequests": 24, "totalResponses": 53, "uniqueRequesters": 33, "uniqueResponders": 28, "uniqueProperties": 63}, "records": [{"id": 12, "date": "11/08/2025", "ym": "2025-08", "monthLabel": "Ago/25", "requester": "Luciana Ramos (+55 14 99668-7418)", "property": "Vista Água Comprida", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "R$ 320 mil", "snippet": "Alguém já vendeu Vista por 320 mil avaliação?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 28, "date": "11/08/2025", "ym": "2025-08", "monthLabel": "Ago/25", "requester": "Luciana Ramos (+55 14 99668-7418)", "property": "Vista Água Comprida", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "R$ 320 mil", "snippet": "Alguém já vendeu Vista de dormitório sem suíte com avaliação de 320 mil?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 362, "date": "19/08/2025", "ym": "2025-08", "monthLabel": "Ago/25", "requester": "Yngrid Corretora", "property": "Residencial Bellagio", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 200 mil+", "snippet": "Alguém tem laudo no Bellagio com aprovação de 200 p/ cima?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 2207, "date": "17/09/2025", "ym": "2025-09", "monthLabel": "Set/25", "requester": "Nathalia Coines Corretora", "property": "Jardim das Orquídeas", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Máximo", "snippet": "Qual o máximo de avaliação de um Jardim das Orquídeas? Alguém já vendeu?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 2301, "date": "18/09/2025", "ym": "2025-09", "monthLabel": "Set/25", "requester": "Naty (+55 14 99179-4545)", "property": "Residencial Independência", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "R$ 160 mil", "snippet": "Alguém já vendeu apartamento no Residencial Independência? Sabem quanto avalia lá?", "responded": true, "hasDocOffer": false, "responseCount": 1, "responders": [{"name": "Neto", "reply": "Já vi avaliação de 140 a 150 mil; reformado pode chegar a 160 mil", "hasDoc": false}]}, {"id": 2877, "date": "01/10/2025", "ym": "2025-10", "monthLabel": "Out/25", "requester": "Caio Ferreira da Silva Habit Brasil", "property": "Vitta Jardim Oliveiras", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 230 mil+", "snippet": "Alguém teve avaliação acima de 230 mil no Vitta Oliveiras e possa fornecer matrícula ou laudo?", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "Yngrid Corretora", "reply": "Eu tenho 230 apenas", "hasDoc": true}]}, {"id": 3577, "date": "15/10/2025", "ym": "2025-10", "monthLabel": "Out/25", "requester": "Felipe Souza Corretor De Imóveis", "property": "Residencial Flamboyants", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Máximo", "snippet": "Flamboyants 3 dorms, qual o valor máximo que conseguiram passar na avaliação do engenheiro da Caixa?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 3661, "date": "16/10/2025", "ym": "2025-10", "monthLabel": "Out/25", "requester": "Yngrid Corretora", "property": "Residencial Borghesi", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Recente", "snippet": "Boa noite, alguém teve avaliação recente no Borghesi?", "responded": true, "hasDocOffer": true, "responseCount": 2, "responders": [{"name": "+55 14 99654-0165", "reply": "Sim, 195 mil", "hasDoc": true}, {"name": "Luana Duque (+55 14 99640-6495)", "reply": "Tenho de 205 mil", "hasDoc": true}]}, {"id": 3952, "date": "22/10/2025", "ym": "2025-10", "monthLabel": "Out/25", "requester": "+55 14 99755-2406", "property": "Bauru Ville", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 200 mil+", "snippet": "Alguém tem avaliação do Bauruville acima de 200 mil?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 4067, "date": "27/10/2025", "ym": "2025-10", "monthLabel": "Out/25", "requester": "+55 14 99755-2406", "property": "Bauru Ville", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Zerar entrada", "snippet": "Alguém já vendeu Bauruville e zerou entrada? O que vc conseguiu, tem a matrícula aí?", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "+55 14 99822-9077", "reply": "Já sim, apenas 1 consegui; vou procurar a matrícula aqui", "hasDoc": true}]}, {"id": 4137, "date": "28/10/2025", "ym": "2025-10", "monthLabel": "Out/25", "requester": "+55 14 99755-2406", "property": "Bauru Ville", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 180 mil+", "snippet": "Alguém tem laudo de avaliação do Bauruville acima de 180.000 para abrir contestação?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 5296, "date": "28/11/2025", "ym": "2025-11", "monthLabel": "Nov/25", "requester": "+55 14 98822-3084", "property": "Residencial Sabiá", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Recente", "snippet": "Alguém tem alguma avaliação recente no Sabiá 3?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 5658, "date": "09/12/2025", "ym": "2025-12", "monthLabel": "Dez/25", "requester": "+55 14 98840-8071", "property": "Condomínio Jardim TV", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Qualquer", "snippet": "Alguém tem avaliação no condomínio Jardim TV?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 5792, "date": "16/12/2025", "ym": "2025-12", "monthLabel": "Dez/25", "requester": "+55 14 98840-8071", "property": "Residencial Eucaliptos", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Qualquer", "snippet": "Alguém tem avaliação no Residencial Eucaliptos?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 5898, "date": "18/12/2025", "ym": "2025-12", "monthLabel": "Dez/25", "requester": "Day (+55 14 99697-1778)", "property": "Residencial Borghesi", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "R$ 225 mil", "snippet": "Qual avaliação está passando Borghesi? Acham que passa a 225k?", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "Luana Duque (+55 14 99640-6495)", "reply": "Passa, tenho laudos lá; se precisar de matrícula eu tenho aqui", "hasDoc": true}]}, {"id": 5938, "date": "22/12/2025", "ym": "2025-12", "monthLabel": "Dez/25", "requester": "+55 14 99864-4478", "property": "Água da Grama", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 155 mil", "snippet": "Alguém tem laudo de Água da Grama 155?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 5946, "date": "22/12/2025", "ym": "2025-12", "monthLabel": "Dez/25", "requester": "+55 14 99789-1462", "property": "Pacaembu", "category": "Casa / Bairro", "type": "Consulta de Valor", "targetValue": "R$ 240 mil", "snippet": "Alguém já avaliou Pacaembu em 240 mil?", "responded": true, "hasDocOffer": true, "responseCount": 2, "responders": [{"name": "Yngrid Corretora", "reply": "Vendi lá meio do ano, avaliou 225 mil", "hasDoc": false}, {"name": "+55 14 99191-9871", "reply": "Se for condomínio Pacaembu, eu tenho avaliação lá em 240 mil", "hasDoc": true}]}, {"id": 6111, "date": "05/01/2026", "ym": "2026-01", "monthLabel": "Jan/26", "requester": "+55 14 98840-8071", "property": "Residencial San Sebastian", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Qualquer", "snippet": "Alguém tem avaliação no San Sebastian?", "responded": true, "hasDocOffer": true, "responseCount": 2, "responders": [{"name": "Bruno Martins", "reply": "Tenho", "hasDoc": true}, {"name": "Yngrid Corretora", "reply": "Tenho 160 mil, lá é bom para avaliar", "hasDoc": true}]}, {"id": 6524, "date": "09/01/2026", "ym": "2026-01", "monthLabel": "Jan/26", "requester": "+55 14 98840-8071", "property": "Chácara das Flores", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Qualquer", "snippet": "Alguém tem avaliação no Chácara das Flores?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 6530, "date": "11/01/2026", "ym": "2026-01", "monthLabel": "Jan/26", "requester": "Nathalia Coines Corretora", "property": "Bauru Ville", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Qual a média de preço pra vender um Bauru Ville? E sabem me dizer avaliação do mesmo?", "responded": true, "hasDocOffer": false, "responseCount": 1, "responders": [{"name": "Bruno Martins", "reply": "150 a 160 mil", "hasDoc": false}]}, {"id": 6762, "date": "18/01/2026", "ym": "2026-01", "monthLabel": "Jan/26", "requester": "+55 14 99864-4478", "property": "Residencial Boa Vista", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Podem me ajudar quanto avalia mais ou menos o Boa Vista?", "responded": true, "hasDocOffer": false, "responseCount": 1, "responders": [{"name": "Felipe Souza Corretor De Imóveis", "reply": "150 à 180 mil", "hasDoc": false}]}, {"id": 6770, "date": "19/01/2026", "ym": "2026-01", "monthLabel": "Jan/26", "requester": "Haroldo (+55 14 99666-9205)", "property": "Vitta Nipônica", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 210 mil+", "snippet": "Alguém tem laudo acima de 210 mil no Vitta Nipônica?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 6812, "date": "19/01/2026", "ym": "2026-01", "monthLabel": "Jan/26", "requester": "+55 14 98163-1811", "property": "RNI Nações Unidas", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "R$ 350 mil", "snippet": "Alguém aqui já avaliou um Nações Unidas por 350k para a Caixa?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 7262, "date": "27/01/2026", "ym": "2026-01", "monthLabel": "Jan/26", "requester": "Ane Araújo", "property": "Águas do Sobrado 2", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Alguém que tenha vendido Águas do Sobrado 2 sabe dizer quanto avalia?", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "+55 14 99116-3822", "reply": "Tenho avaliação em 195.000 lá", "hasDoc": true}]}, {"id": 8140, "date": "13/02/2026", "ym": "2026-02", "monthLabel": "Fev/26", "requester": "+55 14 98840-8071", "property": "Chácara das Flores 2", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Recente", "snippet": "Alguém tem avaliação no Chácara das Flores 2 recente?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 8223, "date": "16/02/2026", "ym": "2026-02", "monthLabel": "Fev/26", "requester": "Ane Araújo", "property": "Vila Grená", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Alguém tem ideia da avaliação do Vila Grená?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 8638, "date": "26/02/2026", "ym": "2026-02", "monthLabel": "Fev/26", "requester": "Day (+55 14 99697-1778)", "property": "Residencial Bellagio", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Contestação", "snippet": "Preciso de ajuda para contestar um laudo de um garden no Bellagio, alguém tem anúncio assim lá ou no Bonardi?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 8676, "date": "02/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "Nadia Cristina (+55 14 99174-8980)", "property": "Residencial Flórida", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 230 mil", "snippet": "Alguém tem avaliação no Residencial Flórida por 230 mil? José Regino", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 8712, "date": "02/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "+55 14 98174-0268", "property": "Vargem Limpa", "category": "Casa / Bairro", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 210 mil+", "snippet": "Alguém por favor tem avaliação casa Vargem Limpa acima de 210?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 8870, "date": "04/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "+55 14 99654-0165", "property": "Bela Suíça", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Alguém sabe qual a média de avaliação de um Bela Suíça com giardino?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 9620, "date": "11/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "Ane Araújo", "property": "Residencial Guanabara", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Alguém sabe me dizer quanto avalia o Guanabara no Terra Branca?", "responded": true, "hasDocOffer": true, "responseCount": 2, "responders": [{"name": "+55 14 99191-9871", "reply": "Eu avaliei um Guanabara a 190 mil ano passado", "hasDoc": true}, {"name": "+55 14 99116-3822", "reply": "Avaliei um mês passado tbm, 190 mil Guanabara", "hasDoc": true}]}, {"id": 9701, "date": "12/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "Nathalia Coines Corretora", "property": "Bela Espanha", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "R$ 250 mil+", "snippet": "Será que consegue uns 250k de avaliação? Qual o máximo que já tiveram no Bela Espanha com quintal?", "responded": true, "hasDocOffer": false, "responseCount": 2, "responders": [{"name": "+55 14 99116-3822", "reply": "Eu já pediria uns 280 pra régua do eng ficar alta", "hasDoc": false}, {"name": "Guilherme Mazzo Corretor De Imóveis", "reply": "Um pouco mais (enviou áudio)", "hasDoc": false}]}, {"id": 9818, "date": "13/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "+55 14 99191-9871", "property": "Residencial Manacás", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Apartamento FAR no Manacás, sabem dizer a média de avaliação?", "responded": true, "hasDocOffer": false, "responseCount": 2, "responders": [{"name": "Yngrid Corretora", "reply": "Lá é ruim, pior MCMV", "hasDoc": false}, {"name": "Felipe Martins", "reply": "130k com boa vontade", "hasDoc": false}]}, {"id": 9823, "date": "13/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "+55 14 99191-9871", "property": "Residencial Boston", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Boston, sabem a média de avaliação?", "responded": true, "hasDocOffer": false, "responseCount": 1, "responders": [{"name": "Yngrid Corretora", "reply": "210 a 220 térreo chega", "hasDoc": false}]}, {"id": 10075, "date": "17/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "Naty (+55 14 99179-4545)", "property": "Residencial Bellagio", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Bellagio (Estrela D'Alva) planta menor, tiveram avaliação de quanto +/-?", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "Luana Duque (+55 14 99640-6495)", "reply": "Avaliei lá um por 235 mil (todo reformado)", "hasDoc": true}]}, {"id": 10544, "date": "19/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "Felipe Souza Corretor De Imóveis", "property": "Residencial Barchi", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Máximo", "snippet": "Qual valor de venda e máximo de avaliação dos engenheiros no Residencial Barchi térreo e Berati?", "responded": true, "hasDocOffer": false, "responseCount": 1, "responders": [{"name": "Nathalia Coines Corretora", "reply": "Respondeu sobre Barchi (confirmado em seguida)", "hasDoc": false}]}, {"id": 10579, "date": "19/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "Ane Araújo", "property": "Residencial Barchi", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Pessoal alguém sabe quanto avalia o Barchi?", "responded": true, "hasDocOffer": false, "responseCount": 2, "responders": [{"name": "Luana Duque (+55 14 99640-6495)", "reply": "Acredito que dá pra chegar nos 210 mil", "hasDoc": false}, {"name": "Nathalia Coines Corretora", "reply": "Mandei acima (referência Barchi)", "hasDoc": false}]}, {"id": 10703, "date": "20/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "Yngrid Corretora", "property": "Vista Alegre", "category": "Casa / Bairro", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 350 mil", "snippet": "Preciso da avaliação em 350 mil, engenheiro avaliou em 310. Alguém tem matrículas no Vista Alegre para contestação?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 10926, "date": "23/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "Guilherme Mazzo Corretor De Imóveis", "property": "Três Américas 2", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Qualquer", "snippet": "Alguém tem avaliação no 3 Américas 2?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 11005, "date": "25/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "Yngrid Corretora", "property": "Monte Verde 1", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 150 mil+", "snippet": "Avaliação Monte Verde, alguém tem acima de 150? (Yngrid confirmou receber 3 laudos para contestar)", "responded": true, "hasDocOffer": true, "responseCount": 2, "responders": [{"name": "Jeferson Testa Corretor", "reply": "Eu tenho do Monte Verde 2, te envio já já", "hasDoc": true}, {"name": "Guilherme Mazzo Corretor De Imóveis", "reply": "Já vou te mandar", "hasDoc": true}]}, {"id": 11035, "date": "25/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "+55 14 99816-7633", "property": "Residencial Andorinhas", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "3 quartos", "snippet": "Alguém já teve avaliação no Andorinhas com 3 quartos?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 11165, "date": "27/03/2026", "ym": "2026-03", "monthLabel": "Mar/26", "requester": "Bianca Santos Corretora de Imóveis", "property": "Vitta Mary Dota", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 200 mil", "snippet": "Alguém tem avaliação de 200 mil no Vitta Mary Dota? Preciso de só mais 2", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 11627, "date": "04/04/2026", "ym": "2026-04", "monthLabel": "Abr/26", "requester": "+55 14 99864-4478", "property": "Vitta Figueiras", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Quanto avalia Figueiras?", "responded": true, "hasDocOffer": true, "responseCount": 2, "responders": [{"name": "+55 14 99816-7633", "reply": "Tive uma lá semana retrasada: 215 mil", "hasDoc": true}, {"name": "Monica Machado", "reply": "Um térreo meu avaliou em 220 mil", "hasDoc": true}]}, {"id": 11855, "date": "08/04/2026", "ym": "2026-04", "monthLabel": "Abr/26", "requester": "Naty (+55 14 99179-4545)", "property": "Vila Inglesa", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "3 quartos", "snippet": "Qual a margem de avaliação no Vila Inglesa com 3 quartos?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 12283, "date": "13/04/2026", "ym": "2026-04", "monthLabel": "Abr/26", "requester": "Bianca Santos Corretora de Imóveis", "property": "Parque Viaduto", "category": "Casa / Bairro", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 250 mil", "snippet": "Vocês têm laudo de casa no Parque Viaduto de R$ 250 mil? Preciso apresentar para o engenheiro", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 12359, "date": "15/04/2026", "ym": "2026-04", "monthLabel": "Abr/26", "requester": "+55 14 99116-3822", "property": "Parque Jaraguá", "category": "Terreno / Lote", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 115 mil", "snippet": "Alguém tem avaliação em terreno no Jaraguá a 115k?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 12515, "date": "16/04/2026", "ym": "2026-04", "monthLabel": "Abr/26", "requester": "+55 14 98840-8071", "property": "Jardim Marabá", "category": "Terreno / Lote", "type": "Pedido de Laudo / Matrícula", "targetValue": "Qualquer", "snippet": "Alguém tem avaliação de terreno no Marabá?", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "+55 14 99116-3822", "reply": "Quanto vc precisa?", "hasDoc": true}]}, {"id": 12537, "date": "17/04/2026", "ym": "2026-04", "monthLabel": "Abr/26", "requester": "+55 14 99628-8521", "property": "Vitta Jardim Oliveiras", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 200 mil+", "snippet": "Alguém tem laudo recente do Vitta Jardim Oliveiras acima de 200 mil? O meu avaliaram em 180 mil", "responded": true, "hasDocOffer": true, "responseCount": 2, "responders": [{"name": "Yngrid Corretora", "reply": "Tenho 226 mil — vou te enviar", "hasDoc": true}, {"name": "+55 14 98175-1535", "reply": "Tenho térreo 220 mil", "hasDoc": true}]}, {"id": 12692, "date": "20/04/2026", "ym": "2026-04", "monthLabel": "Abr/26", "requester": "Bianca Santos Corretora de Imóveis", "property": "Residencial Bonardi", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 200 mil+", "snippet": "Alguém tem laudo no Bonardi acima de 200 mil? (manhã)", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 12715, "date": "20/04/2026", "ym": "2026-04", "monthLabel": "Abr/26", "requester": "Bianca Santos Corretora de Imóveis", "property": "Residencial Bonardi", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 200 mil+", "snippet": "Alguém tem laudo no Bonardi acima de 200 mil? (reforço à tarde)", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 12960, "date": "24/04/2026", "ym": "2026-04", "monthLabel": "Abr/26", "requester": "Haroldo (+55 14 99666-9205)", "property": "Residencial Berati", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Sem sacada", "snippet": "Alguém sabe por quanto avalia (Caixa) um Berati sem sacada?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 13610, "date": "30/04/2026", "ym": "2026-04", "monthLabel": "Abr/26", "requester": "Bruno Martins", "property": "Residencial Corcovado", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Contestação", "snippet": "Alguém tem matrícula do Corcovado para contestar?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 13907, "date": "04/05/2026", "ym": "2026-05", "monthLabel": "Mai/26", "requester": "+55 14 99191-9871", "property": "Parque Jaraguá", "category": "Casa / Bairro", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 230–240 mil", "snippet": "Alguém tem laudo de casas no Jaraguá 1 dormitório em 230 / 240 mil?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 14260, "date": "08/05/2026", "ym": "2026-05", "monthLabel": "Mai/26", "requester": "+55 14 98840-8071", "property": "Residencial San Francisco", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Luana, quanto avalia o San Francisco?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 14788, "date": "15/05/2026", "ym": "2026-05", "monthLabel": "Mai/26", "requester": "+55 14 98174-0268", "property": "Vargem Limpa", "category": "Casa / Bairro", "type": "Consulta de Valor", "targetValue": "R$ 240–250 mil", "snippet": "Alguém já teve avaliação Vargem Limpa 240 a 250 mil?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 15004, "date": "21/05/2026", "ym": "2026-05", "monthLabel": "Mai/26", "requester": "Nathalia Coines Corretora", "property": "Imóvel em mídia (não especificado)", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Haroldo, qual avaliação lá?", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "Haroldo (+55 14 99666-9205)", "reply": "Avaliei outro por 210 mil", "hasDoc": true}]}, {"id": 15861, "date": "27/05/2026", "ym": "2026-05", "monthLabel": "Mai/26", "requester": "Yngrid Corretora", "property": "Cristo Redentor", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Alguém que vendeu recente apê no Cristo Redentor pode dizer qual a média de avaliação?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 16630, "date": "01/06/2026", "ym": "2026-06", "monthLabel": "Jun/26", "requester": "Nathalia Coines Corretora", "property": "Vila Falcão / Souto / Bela", "category": "Casa / Bairro", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 310 mil", "snippet": "Alguém vendeu casas na região da Falcão, Vila Souto, Vila Bela? Preciso de avaliações de até 310k pra contestação", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 16868, "date": "08/06/2026", "ym": "2026-06", "monthLabel": "Jun/26", "requester": "Luana Duque (+55 14 99640-6495)", "property": "Residencial San Francisco", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 180 mil+", "snippet": "Alguém que vendeu San Francisco com laudo acima de 180k?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 16870, "date": "08/06/2026", "ym": "2026-06", "monthLabel": "Jun/26", "requester": "+55 14 99131-3612", "property": "Pacaembu", "category": "Casa / Bairro", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 250 mil", "snippet": "Alguém tem avaliação no Pacaembu até 250k?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 16883, "date": "08/06/2026", "ym": "2026-06", "monthLabel": "Jun/26", "requester": "+55 14 99191-9871", "property": "Chapadão / Santana", "category": "Casa / Bairro", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 280 mil", "snippet": "Alguém tem casa na região do Chapadão próximo do Santana por 280 mil? Engenheiro pediu", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "Oscar Lima Imóveis Corretor", "reply": "Tenho Chapadão, pede 275 mil", "hasDoc": true}]}, {"id": 16885, "date": "08/06/2026", "ym": "2026-06", "monthLabel": "Jun/26", "requester": "Gustavo Gonzaga, Meu Corretor de Imóveis", "property": "Pousada da Esperança", "category": "Terreno / Lote", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 110 mil", "snippet": "Avaliação feita em terreno no Pousada a 110.000, alguém tem pra me salvar?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 16976, "date": "11/06/2026", "ym": "2026-06", "monthLabel": "Jun/26", "requester": "Flávio Conerado Pereira", "property": "Residencial Santana", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 150 mil+", "snippet": "Preciso de laudo acima de 150 mil no Residencial Santana. Alguém consegue me ajudar?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 16987, "date": "12/06/2026", "ym": "2026-06", "monthLabel": "Jun/26", "requester": "Bianca Santos Corretora de Imóveis", "property": "Mirante da Colina", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Vocês sabem quanto avalia mais ou menos um Mirante da Colina?", "responded": true, "hasDocOffer": true, "responseCount": 2, "responders": [{"name": "+55 14 99116-3822", "reply": "160 mil — só tive acima de 160 lá", "hasDoc": true}, {"name": "+55 14 98174-0268", "reply": "Meus últimos FAR avaliou tudo 140 mil (3 seguidos)", "hasDoc": false}]}, {"id": 17178, "date": "15/06/2026", "ym": "2026-06", "monthLabel": "Jun/26", "requester": "Felipe Souza Corretor De Imóveis", "property": "Jardim das Orquídeas", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 180 mil", "snippet": "Alguém com laudo de avaliação no Apartamento Jardim das Orquídeas com valor de R$ 180 mil ou aproximado?", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "Yngrid Corretora", "reply": "Eu tenho Feh, te mando 200 mil", "hasDoc": true}]}, {"id": 17219, "date": "16/06/2026", "ym": "2026-06", "monthLabel": "Jun/26", "requester": "+55 14 98808-8815", "property": "Vitta Nipônica", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 200 mil+", "snippet": "Alguém tem matrícula de apartamento no Vitta Nipônica com avaliação de R$ 200.000 ou acima?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 17414, "date": "18/06/2026", "ym": "2026-06", "monthLabel": "Jun/26", "requester": "Nathalia Coines Corretora", "property": "Residencial Manacás", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Quanto consegue de avaliação no Manacás?", "responded": true, "hasDocOffer": true, "responseCount": 2, "responders": [{"name": "+55 14 99741-2973", "reply": "Uns R$ 100.000", "hasDoc": false}, {"name": "+55 14 99116-3822", "reply": "A última que eu tive foi 147 mil", "hasDoc": true}]}, {"id": 18232, "date": "30/06/2026", "ym": "2026-06", "monthLabel": "Jun/26", "requester": "+55 14 99864-4478", "property": "Bela Grécia", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "R$ 210 mil", "snippet": "Bela Grécia passa por 210k?", "responded": true, "hasDocOffer": false, "responseCount": 2, "responders": [{"name": "Day (+55 14 99697-1778)", "reply": "Opa, só vai amiga", "hasDoc": false}, {"name": "Monica Machado", "reply": "Passa sim", "hasDoc": false}]}, {"id": 18249, "date": "01/07/2026", "ym": "2026-07", "monthLabel": "Jul/26", "requester": "Naty (+55 14 99179-4545)", "property": "Residencial Boa Vista", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Qual a média de avaliação no Residencial Boa Vista (térreo com quintal / apê com varanda)?", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "Haroldo (+55 14 99666-9205)", "reply": "Vendi 2 lá: um aprovou 210, outro 230 mil; outros andares máximo 200", "hasDoc": true}]}, {"id": 18373, "date": "03/07/2026", "ym": "2026-07", "monthLabel": "Jul/26", "requester": "+55 14 99816-7633", "property": "Residencial Borussia", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Qualquer", "snippet": "Alguém aqui já teve avaliação no Borussia?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 19097, "date": "15/07/2026", "ym": "2026-07", "monthLabel": "Jul/26", "requester": "Bianca Santos Corretora de Imóveis", "property": "Residencial Andorinhas", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Quanto avalia um Andorinhas mais ou menos?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 19624, "date": "22/07/2026", "ym": "2026-07", "monthLabel": "Jul/26", "requester": "Luana Duque (+55 14 99640-6495)", "property": "Residencial Eucaliptos", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 150 mil+", "snippet": "Alguém tem laudo no Eucaliptos acima de 150?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 19626, "date": "22/07/2026", "ym": "2026-07", "monthLabel": "Jul/26", "requester": "Yngrid Corretora", "property": "Três Américas 2", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Margem", "snippet": "Alguém teve avaliação recente no 3 Américas 2 apartamento padrão? Queria uma margem", "responded": true, "hasDocOffer": false, "responseCount": 1, "responders": [{"name": "Guild Imob", "reply": "Última avaliação do engenheiro foi 138 mil (no 3 Américas 1)", "hasDoc": false}]}, {"id": 19707, "date": "23/07/2026", "ym": "2026-07", "monthLabel": "Jul/26", "requester": "Yngrid Corretora", "property": "Residencial Bahamas", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "R$ 180 mil", "snippet": "Alguém já vendeu Bahamas aqui? Queria base de avaliação, preciso de 180", "responded": true, "hasDocOffer": false, "responseCount": 1, "responders": [{"name": "+55 14 99816-7633", "reply": "Vendi 2 meses atrás, avaliou R$ 140 mil; ano passado R$ 150 mil", "hasDoc": false}]}, {"id": 22795, "date": "20/08/2026", "ym": "2026-08", "monthLabel": "Ago/26", "requester": "Bianca Santos Corretora de Imóveis", "property": "Vitta Figueiras", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 210–220 mil", "snippet": "Alguém tem laudo do Figueiras entre 210 a 220 mil?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 23300, "date": "26/08/2026", "ym": "2026-08", "monthLabel": "Ago/26", "requester": "+55 14 99864-4478", "property": "Residencial Ipês", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 155 mil+", "snippet": "Alguém tem matrícula do Ipês acima de 155k? Engenheiro avaliou 146k, preciso contestar", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 23313, "date": "26/08/2026", "ym": "2026-08", "monthLabel": "Ago/26", "requester": "Yngrid Corretora", "property": "Residencial Arvoredo", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 150 mil", "snippet": "Vocês têm anúncio de apê no Arvoredo na média de 150 mil? Preciso para usar em engenharia", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 23464, "date": "29/08/2026", "ym": "2026-08", "monthLabel": "Ago/26", "requester": "Nathalia Coines Corretora", "property": "Apto com Quintal (Geral)", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 260 mil", "snippet": "Alguém tem laudo de apartamento com quintal em torno de 260 mil?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 23589, "date": "31/08/2026", "ym": "2026-08", "monthLabel": "Ago/26", "requester": "+55 14 99144-6274", "property": "Spazio Belluno", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Planejado", "snippet": "Quanto avalia o Spazio Belluno? Tenho um lá com tudo planejado", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 23977, "date": "08/09/2026", "ym": "2026-09", "monthLabel": "Set/26", "requester": "Yngrid Corretora", "property": "Residencial Avalon", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 400 mil", "snippet": "Alguém tem avaliação no Avalon? Sabem se chega na média dos 400k?", "responded": true, "hasDocOffer": false, "responseCount": 2, "responders": [{"name": "+55 14 98810-3499", "reply": "Tive Quinta Gold a 410; difícil não avaliar Avalon a 450k", "hasDoc": false}, {"name": "Rodolfo Zacari", "reply": "Pega pela avaliação do Azure", "hasDoc": false}]}, {"id": 24343, "date": "10/09/2026", "ym": "2026-09", "monthLabel": "Set/26", "requester": "Guilherme Mazzo Corretor De Imóveis", "property": "Residencial Barchi", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Quanto avalia lá? (sobre Residencial Barchi)", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "Nathalia Coines Corretora", "reply": "Já tive unidade padrão a 210k; térreo com quintal 222k; outros parceiros 220k", "hasDoc": true}]}, {"id": 24445, "date": "10/09/2026", "ym": "2026-09", "monthLabel": "Set/26", "requester": "+55 14 99116-3822", "property": "Pousada da Esperança", "category": "Terreno / Lote", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 112,5 mil", "snippet": "Alguém tem avaliação de terreno no Pousada 1 em 112.500 (meio lote)?", "responded": true, "hasDocOffer": false, "responseCount": 1, "responders": [{"name": "+55 14 99611-7175", "reply": "Lá máximo que tive foi 90 mil", "hasDoc": false}]}, {"id": 24956, "date": "16/09/2026", "ym": "2026-09", "monthLabel": "Set/26", "requester": "Felipe Martins", "property": "Residencial Sabiá", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 200 mil", "snippet": "Alguém tem laudo de Sabiás por 200 mil?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 25320, "date": "22/09/2026", "ym": "2026-09", "monthLabel": "Set/26", "requester": "Caio Santos | Corretor de Imóveis", "property": "Residencial Camélias", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "3 quartos", "snippet": "Alguém vendeu Camélias recentemente? Qual o valor máximo de avaliação do de 3 quartos?", "responded": true, "hasDocOffer": true, "responseCount": 2, "responders": [{"name": "Yngrid Corretora", "reply": "Indicou Flávio (vendeu Flamboyant na mesma média)", "hasDoc": false}, {"name": "Flávio Conerado Pereira", "reply": "Laudo válido R$ 260.500,00 (3 dormitórios)", "hasDoc": true}]}, {"id": 25422, "date": "23/09/2026", "ym": "2026-09", "monthLabel": "Set/26", "requester": "+55 14 99116-3822", "property": "Vitta Jardim Oliveiras", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "Média", "snippet": "Quanto avalia um Vitta Oliveiras?", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "+55 14 99159-9374", "reply": "220 mil, avaliamos um há pouco", "hasDoc": true}]}, {"id": 25596, "date": "28/09/2026", "ym": "2026-09", "monthLabel": "Set/26", "requester": "+55 14 99144-6274", "property": "Bauru Ville", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "Qualquer", "snippet": "Pessoal, alguém tem laudo do Bauru Ville?!", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 26187, "date": "12/10/2026", "ym": "2026-10", "monthLabel": "Out/26", "requester": "Bianca Santos Corretora de Imóveis", "property": "Jardim Redentor", "category": "Casa / Bairro", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 250 mil+", "snippet": "Alguém tem casa avaliada acima de 250 mil, 1 dormitório, terreno grande, no Redentor ou próximo?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 26344, "date": "14/10/2026", "ym": "2026-10", "monthLabel": "Out/26", "requester": "+55 14 99864-4478", "property": "Residencial Borella", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "4º andar", "snippet": "Quanto vcs costumam pedir de avaliação no Borella no 4º andar original?", "responded": true, "hasDocOffer": false, "responseCount": 1, "responders": [{"name": "+55 14 99116-3822", "reply": "264 e deixa o engenheiro se virar", "hasDoc": false}]}, {"id": 27301, "date": "26/10/2026", "ym": "2026-10", "monthLabel": "Out/26", "requester": "Caio Ferreira da Silva Habit Brasil", "property": "ComViva", "category": "Terreno / Lote", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 150 mil", "snippet": "Alguém tem matrícula ou anúncio de lote no ComViva 200m² por 150k?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 27692, "date": "29/10/2026", "ym": "2026-10", "monthLabel": "Out/26", "requester": "Bianca Santos Corretora de Imóveis", "property": "Mirante da Colina", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 160 mil+", "snippet": "Alguém tem matrícula com laudo válido no Mirante da Colina acima de 160 mil?", "responded": false, "hasDocOffer": false, "responseCount": 0, "responders": []}, {"id": 28542, "date": "16/11/2026", "ym": "2026-11", "monthLabel": "Nov/26", "requester": "Caio Ferreira da Silva Habit Brasil", "property": "Bela Grécia", "category": "Apartamento / Condomínio", "type": "Pedido de Laudo / Matrícula", "targetValue": "R$ 208 mil+", "snippet": "Tivemos 208 de avaliação no Bela Grécia (seminovo). Alguém teria uma comparação (matrícula ou laudo)?", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "Ss Assessoria e Consultoria Financeira", "reply": "É a média; com elevador lá conseguimos 218 mil", "hasDoc": true}]}, {"id": 29896, "date": "01/12/2026", "ym": "2026-12", "monthLabel": "Dez/26", "requester": "+55 14 99628-8521", "property": "Residencial Copacabana", "category": "Apartamento / Condomínio", "type": "Consulta de Valor", "targetValue": "R$ 210 mil+", "snippet": "Quem vendeu recente o Copacabana (Terra Branca), quanto que avaliou? Preciso de pelo menos 210", "responded": true, "hasDocOffer": true, "responseCount": 1, "responders": [{"name": "Nathalia Coines Corretora", "reply": "Eu tenho avaliações aqui, de quanto precisa?", "hasDoc": true}]}]};
+
+    const state = {
+      activeTab: 'charts',
+      search: '',
+      type: 'all',
+      status: 'all',
+      category: 'all',
+      property: 'all'
+    };
+
+    const charts = {
+      monthly: null,
+      outcome: null,
+      properties: null,
+      requesters: null,
+      responders: null
+    };
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function shortName(name) {
+      if (name.length <= 28) return name;
+      return name.slice(0, 26) + '…';
+    }
+
+    function initPropertyDropdown() {
+      const select = document.getElementById('propertyFilter');
+      const props = Array.from(new Set(RAW_DATA.records.map(r => r.property))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      props.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        select.appendChild(opt);
+      });
+    }
+
+    function getFilteredRecords() {
+      const q = state.search.trim().toLowerCase();
+      return RAW_DATA.records.filter(r => {
+        if (state.type !== 'all' && r.type !== state.type) return false;
+        if (state.category !== 'all' && r.category !== state.category) return false;
+        if (state.property !== 'all' && r.property !== state.property) return false;
+        if (state.status === 'answered' && !r.responded) return false;
+        if (state.status === 'unanswered' && r.responded) return false;
+        if (state.status === 'doc' && !r.hasDocOffer) return false;
+        if (q) {
+          const hay = [
+            r.date,
+            r.requester,
+            r.property,
+            r.snippet,
+            r.targetValue,
+            ...r.responders.map(x => x.name + ' ' + x.reply)
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function updateKPIs(rows) {
+      const total = rows.length;
+      const laudos = rows.filter(r => r.type === 'Pedido de Laudo / Matrícula').length;
+      const consultas = rows.filter(r => r.type === 'Consulta de Valor').length;
+      const answered = rows.filter(r => r.responded).length;
+      const unanswered = total - answered;
+      const docOffers = rows.filter(r => r.hasDocOffer).length;
+      const pctAns = total ? ((answered / total) * 100).toFixed(1).replace('.', ',') : '0,0';
+      const pctUn = total ? ((unanswered / total) * 100).toFixed(1).replace('.', ',') : '0,0';
+      const pctDoc = total ? ((docOffers / total) * 100).toFixed(1).replace('.', ',') : '0,0';
+
+      const uReq = new Set(rows.map(r => r.requester)).size;
+      const uResp = new Set(rows.flatMap(r => r.responders.map(x => x.name))).size;
+      const uProps = new Set(rows.map(r => r.property)).size;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiTotalSub').textContent = `${laudos} pedidos de laudo • ${consultas} consultas`;
+      document.getElementById('kpiAnswered').textContent = answered;
+      document.getElementById('kpiAnsweredSub').textContent = `${pctAns}% taxa de resposta`;
+      document.getElementById('kpiUnanswered').textContent = unanswered;
+      document.getElementById('kpiUnansweredSub').textContent = `${pctUn}% sem retorno no grupo`;
+      document.getElementById('kpiDocOffers').textContent = docOffers;
+      document.getElementById('kpiDocOffersSub').textContent = `${pctDoc}% com "eu tenho"`;
+      document.getElementById('kpiPeople').textContent = `${uReq} / ${uResp}`;
+      document.getElementById('kpiPeopleSub').textContent = `Solicitantes / Respondentes • ${uProps} locais`;
+
+      const hasFilter = state.search || state.type !== 'all' || state.status !== 'all' || state.category !== 'all' || state.property !== 'all';
+      const notice = document.getElementById('activeFilterNotice');
+      if (hasFilter) {
+        notice.classList.remove('hidden');
+        document.getElementById('activeFilterText').textContent = `Exibindo ${total} de ${RAW_DATA.records.length} solicitações com os filtros atuais.`;
+      } else {
+        notice.classList.add('hidden');
+      }
+    }
+
+    function destroyChart(key) {
+      if (charts[key]) {
+        charts[key].destroy();
+        charts[key] = null;
+      }
+    }
+
+    function renderCharts(rows) {
+      // 1. Monthly Chart
+      const allMonths = Array.from(new Set(RAW_DATA.records.map(r => r.ym))).sort();
+      const monthMap = {};
+      allMonths.forEach(ym => {
+        const ref = RAW_DATA.records.find(r => r.ym === ym);
+        monthMap[ym] = { label: ref ? ref.monthLabel : ym, ans: 0, un: 0 };
+      });
+      rows.forEach(r => {
+        if (!monthMap[r.ym]) monthMap[r.ym] = { label: r.monthLabel, ans: 0, un: 0 };
+        if (r.responded) monthMap[r.ym].ans += 1;
+        else monthMap[r.ym].un += 1;
+      });
+      const mLabels = allMonths.map(ym => monthMap[ym].label);
+      const mAns = allMonths.map(ym => monthMap[ym].ans);
+      const mUn = allMonths.map(ym => monthMap[ym].un);
+
+      destroyChart('monthly');
+      charts.monthly = new Chart(document.getElementById('chartMonthly'), {
+        type: 'bar',
+        data: {
+          labels: mLabels,
+          datasets: [
+            { label: 'Com Resposta no Grupo', data: mAns, backgroundColor: '#10b981', borderRadius: 6 },
+            { label: 'Sem Resposta Pública', data: mUn, backgroundColor: '#f43f5e', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { size: 12 } } },
+            tooltip: {
+              callbacks: {
+                footer: items => 'Total no mês: ' + items.reduce((a, b) => a + b.parsed.y, 0)
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } }
+          }
+        }
+      });
+
+      // 2. Outcome Doughnut
+      const cDoc = rows.filter(r => r.hasDocOffer).length;
+      const cValOnly = rows.filter(r => r.responded && !r.hasDocOffer).length;
+      const cUn = rows.filter(r => !r.responded).length;
+
+      destroyChart('outcome');
+      charts.outcome = new Chart(document.getElementById('chartOutcome'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Oferta "Eu tenho" (Laudo/Matrícula)', 'Só Referência de Valor', 'Sem Resposta Pública'],
+          datasets: [{
+            data: [cDoc, cValOnly, cUn],
+            backgroundColor: ['#f59e0b', '#10b981', '#f43f5e'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { size: 12 } } }
+          }
+        }
+      });
+
+      // 3. Top 15 Properties
+      const propAgg = {};
+      rows.forEach(r => {
+        if (!propAgg[r.property]) propAgg[r.property] = { ans: 0, un: 0, totResp: 0 };
+        if (r.responded) propAgg[r.property].ans += 1;
+        else propAgg[r.property].un += 1;
+        propAgg[r.property].totResp += r.responseCount;
+      });
+      const topProps = Object.entries(propAgg)
+        .sort((a, b) => (b[1].ans + b[1].un) - (a[1].ans + a[1].un) || b[1].totResp - a[1].totResp)
+        .slice(0, 15);
+
+      destroyChart('properties');
+      charts.properties = new Chart(document.getElementById('chartProperties'), {
+        type: 'bar',
+        data: {
+          labels: topProps.map(([k]) => k),
+          datasets: [
+            { label: 'Pedidos Respondidos', data: topProps.map(([, v]) => v.ans), backgroundColor: '#10b981', borderRadius: 5 },
+            { label: 'Pedidos Sem Resposta', data: topProps.map(([, v]) => v.un), backgroundColor: '#fb7185', borderRadius: 5 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
+            tooltip: {
+              callbacks: {
+                afterBody: items => {
+                  const idx = items[0].dataIndex;
+                  const totR = topProps[idx][1].totResp;
+                  return `Respostas individuais recebidas: ${totR}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
+            y: { stacked: true, grid: { display: false }, ticks: { font: { size: 12 } } }
+          }
+        }
+      });
+
+      // 4. Top 10 Requesters
+      const reqAgg = {};
+      rows.forEach(r => {
+        if (!reqAgg[r.requester]) reqAgg[r.requester] = 0;
+        reqAgg[r.requester] += 1;
+      });
+      const topReq = Object.entries(reqAgg).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+      destroyChart('requesters');
+      charts.requesters = new Chart(document.getElementById('chartRequesters'), {
+        type: 'bar',
+        data: {
+          labels: topReq.map(([k]) => shortName(k)),
+          datasets: [{
+            label: 'Solicitações feitas',
+            data: topReq.map(([, v]) => v),
+            backgroundColor: '#4f46e5',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: items => topReq[items[0].dataIndex][0]
+              }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
+            y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+
+      // 5. Top 10 Responders
+      const respAgg = {};
+      rows.forEach(r => {
+        r.responders.forEach(rp => {
+          if (!respAgg[rp.name]) respAgg[rp.name] = { doc: 0, ref: 0 };
+          if (rp.hasDoc) respAgg[rp.name].doc += 1;
+          else respAgg[rp.name].ref += 1;
+        });
+      });
+      const topResp = Object.entries(respAgg)
+        .sort((a, b) => (b[1].doc + b[1].ref) - (a[1].doc + a[1].ref) || b[1].doc - a[1].doc)
+        .slice(0, 10);
+
+      destroyChart('responders');
+      charts.responders = new Chart(document.getElementById('chartResponders'), {
+        type: 'bar',
+        data: {
+          labels: topResp.map(([k]) => shortName(k)),
+          datasets: [
+            { label: 'Disse "Eu tenho" (Laudo/Aval.)', data: topResp.map(([, v]) => v.doc), backgroundColor: '#f59e0b', borderRadius: 5 },
+            { label: 'Passou Referência de Valor', data: topResp.map(([, v]) => v.ref), backgroundColor: '#10b981', borderRadius: 5 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                title: items => topResp[items[0].dataIndex][0]
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
+            y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderPropertiesTable(rows) {
+      const agg = {};
+      rows.forEach(r => {
+        if (!agg[r.property]) agg[r.property] = { cat: r.category, total: 0, ans: 0, un: 0, respCount: 0 };
+        agg[r.property].total += 1;
+        if (r.responded) agg[r.property].ans += 1;
+        else agg[r.property].un += 1;
+        agg[r.property].respCount += r.responseCount;
+      });
+      const sorted = Object.entries(agg).sort((a, b) => b[1].total - a[1].total || b[1].respCount - a[1].respCount || a[0].localeCompare(b[0], 'pt-BR'));
+      document.getElementById('propCountBadge').textContent = `${sorted.length} locais`;
+
+      const tbody = document.getElementById('tbodyProperties');
+      if (!sorted.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">Nenhum condomínio encontrado para os filtros aplicados.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = sorted.map(([prop, v]) => {
+        const rate = v.total ? Math.round((v.ans / v.total) * 100) : 0;
+        const badgeCls = rate >= 60 ? 'bg-emerald-50 text-emerald-700' : rate > 0 ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700';
+        return `
+          <tr class="hover:bg-indigo-50/50 transition cursor-pointer prop-row" data-prop="${escapeHtml(prop)}">
+            <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(prop)}</td>
+            <td class="py-3 px-4 text-slate-500 text-xs">${escapeHtml(v.cat)}</td>
+            <td class="py-3 px-4 text-center font-bold text-slate-900">${v.total}</td>
+            <td class="py-3 px-4 text-center font-semibold text-emerald-600">${v.ans}</td>
+            <td class="py-3 px-4 text-center font-semibold text-rose-500">${v.un}</td>
+            <td class="py-3 px-4 text-center font-semibold text-indigo-600">${v.respCount}</td>
+            <td class="py-3 px-4 text-right">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeCls}">${rate}%</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderPeopleTables(rows) {
+      // Requesters
+      const reqMap = {};
+      rows.forEach(r => {
+        if (!reqMap[r.requester]) reqMap[r.requester] = { total: 0, ans: 0, props: new Set() };
+        reqMap[r.requester].total += 1;
+        if (r.responded) reqMap[r.requester].ans += 1;
+        reqMap[r.requester].props.add(r.property);
+      });
+      const reqList = Object.entries(reqMap).sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0], 'pt-BR'));
+      document.getElementById('reqCountBadge').textContent = `${reqList.length} pessoas`;
+
+      document.getElementById('tbodyRequesters').innerHTML = reqList.length ? reqList.map(([name, v]) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-4 font-semibold text-slate-900">${escapeHtml(name)}</td>
+          <td class="py-2.5 px-3 text-center font-bold text-indigo-600">${v.total}</td>
+          <td class="py-2.5 px-3 text-center text-emerald-600 font-semibold">${v.ans}/${v.total}</td>
+          <td class="py-2.5 px-4 text-xs text-slate-600">${escapeHtml(Array.from(v.props).join(', '))}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="4" class="py-8 text-center text-slate-400">Nenhum solicitante encontrado.</td></tr>';
+
+      // Responders
+      const respMap = {};
+      rows.forEach(r => {
+        r.responders.forEach(rp => {
+          if (!respMap[rp.name]) respMap[rp.name] = { total: 0, doc: 0, props: new Set() };
+          respMap[rp.name].total += 1;
+          if (rp.hasDoc) respMap[rp.name].doc += 1;
+          respMap[rp.name].props.add(r.property);
+        });
+      });
+      const respList = Object.entries(respMap).sort((a, b) => b[1].total - a[1].total || b[1].doc - a[1].doc || a[0].localeCompare(b[0], 'pt-BR'));
+      document.getElementById('respCountBadge').textContent = `${respList.length} pessoas`;
+
+      document.getElementById('tbodyResponders').innerHTML = respList.length ? respList.map(([name, v]) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-4 font-semibold text-slate-900">${escapeHtml(name)}</td>
+          <td class="py-2.5 px-3 text-center font-bold text-emerald-600">${v.total}</td>
+          <td class="py-2.5 px-3 text-center">
+            ${v.doc > 0 ? `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${v.doc}</span>` : '<span class="text-slate-400">0</span>'}
+          </td>
+          <td class="py-2.5 px-4 text-xs text-slate-600">${escapeHtml(Array.from(v.props).join(', '))}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="4" class="py-8 text-center text-slate-400">Nenhum respondente encontrado.</td></tr>';
+    }
+
+    function renderHistoryTable(rows) {
+      document.getElementById('histCountBadge').textContent = `${rows.length} registros`;
+      const tbody = document.getElementById('tbodyHistory');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">Nenhuma solicitação encontrada para os filtros aplicados.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(r => {
+        const typeBadge = r.type === 'Pedido de Laudo / Matrícula'
+          ? '<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700">Laudo / Matrícula</span>'
+          : '<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700">Consulta Valor</span>';
+
+        let respHtml = '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">Sem resposta pública</span>';
+        if (r.responders.length) {
+          respHtml = r.responders.map(rp => `
+            <div class="mb-1.5 last:mb-0 p-2 rounded-lg ${rp.hasDoc ? 'bg-amber-50/80 border border-amber-200/80' : 'bg-emerald-50/70 border border-emerald-200/70'}">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-semibold text-xs text-slate-900">${escapeHtml(rp.name)}</span>
+                ${rp.hasDoc ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-900">Tem avaliação</span>' : '<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-emerald-200/70 text-emerald-900">Referência</span>'}
+              </div>
+              <div class="text-xs text-slate-700 mt-0.5">${escapeHtml(rp.reply)}</div>
+            </div>
+          `).join('');
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-500">${escapeHtml(r.date)}</td>
+            <td class="py-3 px-4 font-semibold text-slate-900 text-xs sm:text-sm">${escapeHtml(r.requester)}</td>
+            <td class="py-3 px-4">
+              <div class="font-semibold text-slate-900">${escapeHtml(r.property)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(r.category)} • Alvo: ${escapeHtml(r.targetValue)}</div>
+            </td>
+            <td class="py-3 px-4 max-w-md">
+              <div class="mb-1">${typeBadge}</div>
+              <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(r.snippet)}</p>
+            </td>
+            <td class="py-3 px-4 min-w-[230px]">${respHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      ['charts', 'properties', 'people', 'history'].forEach(t => {
+        const el = document.getElementById('tab-' + t);
+        if (el) el.classList.toggle('hidden', t !== tabName);
+      });
+      if (tabName === 'charts') {
+        renderCharts(getFilteredRecords());
+      }
+    }
+
+    function renderAll() {
+      const rows = getFilteredRecords();
+      updateKPIs(rows);
+      if (state.activeTab === 'charts') renderCharts(rows);
+      renderPropertiesTable(rows);
+      renderPeopleTables(rows);
+      renderHistoryTable(rows);
+    }
+
+    function resetFilters() {
+      state.search = '';
+      state.type = 'all';
+      state.status = 'all';
+      state.category = 'all';
+      state.property = 'all';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('typeFilter').value = 'all';
+      document.getElementById('statusFilter').value = 'all';
+      document.getElementById('categoryFilter').value = 'all';
+      document.getElementById('propertyFilter').value = 'all';
+      renderAll();
+    }
+
+    function exportCsv() {
+      const rows = getFilteredRecords();
+      const headers = ['Data', 'Solicitante', 'Condominio_Bairro', 'Categoria', 'Tipo', 'Valor_Alvo', 'Respondido', 'Oferta_Eu_Tenho', 'Qtd_Respostas', 'Respondentes', 'Mensagem'];
+      const csvEscape = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const lines = [headers.join(';')];
+      rows.forEach(r => {
+        const resps = r.responders.map(x => `${x.name}: ${x.reply}`).join(' | ');
+        lines.push([
+          r.date, r.requester, r.property, r.category, r.type, r.targetValue,
+          r.responded ? 'Sim' : 'Não', r.hasDocOffer ? 'Sim' : 'Não', r.responseCount, resps, r.snippet
+        ].map(csvEscape).join(';'));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'avaliacoes_grupo_corretores_bauru.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initPropertyDropdown();
+
+      document.getElementById('searchInput').addEventListener('input', e => { state.search = e.target.value; renderAll(); });
+      document.getElementById('typeFilter').addEventListener('change', e => { state.type = e.target.value; renderAll(); });
+      document.getElementById('statusFilter').addEventListener('change', e => { state.status = e.target.value; renderAll(); });
+      document.getElementById('categoryFilter').addEventListener('change', e => { state.category = e.target.value; renderAll(); });
+      document.getElementById('propertyFilter').addEventListener('change', e => { state.property = e.target.value; renderAll(); });
+      document.getElementById('btnResetFilters').addEventListener('click', resetFilters);
+      document.getElementById('btnClearInline').addEventListener('click', resetFilters);
+      document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('tbodyProperties').addEventListener('click', e => {
+        const row = e.target.closest('.prop-row');
+        if (!row) return;
+        const prop = row.dataset.prop;
+        state.property = prop;
+        document.getElementById('propertyFilter').value = prop;
+        switchTab('history');
+        renderAll();
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
